@@ -267,7 +267,7 @@ static int bno086_get_poll_interval_ms(struct bno086_data *bno)
 	if (us == 0 || us == U32_MAX)
 		return bno->idle_poll_ms;
 
-	return max(BNO086_MIN_IDLE_POLL_MS, us / 1000);
+	return max_t(int, BNO086_MIN_IDLE_POLL_MS, us / 1000);
 }
 
 /**
@@ -1463,7 +1463,19 @@ static int bno086_probe(struct i2c_client *client)
 	indio_dev->channels = bno086_channels;
 	indio_dev->num_channels = ARRAY_SIZE(bno086_channels);
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0)
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0)
+	{
+		struct iio_buffer *buffer;
+
+		buffer = devm_iio_kfifo_allocate(dev);
+		if (!buffer)
+			return -ENOMEM;
+
+		iio_device_attach_buffer(indio_dev, buffer);
+		indio_dev->setup_ops = &bno086_buffer_ops;
+		ret = 0;
+	}
+#elif LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0)
 	ret = devm_iio_kfifo_buffer_setup(dev, indio_dev, INDIO_BUFFER_SOFTWARE,
 					   &bno086_buffer_ops);
 #else

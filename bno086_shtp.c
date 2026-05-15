@@ -136,7 +136,8 @@ static int txProcess(shtp_t *pShtp, u8 chan, const u8* pData, u32 len)
     remaining = len;
     while (remaining > 0) {
         // How much data (not header) can we send in next transfer
-        transferLen = min(remaining, SH2_HAL_MAX_TRANSFER_OUT-SHTP_HDR_LEN);
+        transferLen = min_t(u16, remaining,
+                    SH2_HAL_MAX_TRANSFER_OUT - SHTP_HDR_LEN);
         
         // Length field will be transferLen + SHTP_HDR_LEN
         lenField = transferLen + SHTP_HDR_LEN;
