@@ -21,10 +21,15 @@
 #include "bno086_shtp.h"
 #include "bno086_hal.h"		/* for bno086_get_time_us() */
 
-#include <asm/unaligned.h>
 #include <linux/kernel.h>
 #include <linux/string.h>
 #include <linux/time.h>
+
+#if __has_include(<linux/unaligned.h>)
+#include <linux/unaligned.h>
+#else
+#include <asm/unaligned.h>
+#endif
 
 /*
  * Default per-op timeout used when a sh2_Op_t leaves timeout_us == 0.

@@ -114,6 +114,7 @@
 #include <linux/slab.h>
 #include <linux/spinlock.h>
 #include <linux/string.h>
+#include <linux/version.h>
 
 #include <linux/iio/buffer.h>
 #include <linux/iio/iio.h>
@@ -1330,15 +1331,21 @@ static void bno086_init_work(struct work_struct *w)
 	dev_info(bno->dev, "sh2 init complete\n");
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
 static int bno086_probe(struct i2c_client *client,
 			const struct i2c_device_id *id)
+#else
+static int bno086_probe(struct i2c_client *client)
+#endif
 {
 	struct device *dev = &client->dev;
 	struct iio_dev *indio_dev;
 	struct bno086_data *bno;
 	int ret;
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
 	(void)id;
+#endif
 
 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_I2C))
 		return -EOPNOTSUPP;
@@ -1456,9 +1463,13 @@ static int bno086_probe(struct i2c_client *client,
 	indio_dev->channels = bno086_channels;
 	indio_dev->num_channels = ARRAY_SIZE(bno086_channels);
 
-	ret = devm_iio_kfifo_buffer_setup(dev, indio_dev,
-					  INDIO_BUFFER_SOFTWARE,
-					  &bno086_buffer_ops);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 0, 0)
+	ret = devm_iio_kfifo_buffer_setup(dev, indio_dev, INDIO_BUFFER_SOFTWARE,
+					   &bno086_buffer_ops);
+#else
+	ret = devm_iio_kfifo_buffer_setup(dev, indio_dev, &bno086_buffer_ops);
+#endif
+
 	if (ret)
 		return dev_err_probe(dev, ret, "iio kfifo setup failed\n");
 
@@ -1471,7 +1482,11 @@ static int bno086_probe(struct i2c_client *client,
 	return 0;
 }
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
 static int bno086_remove(struct i2c_client *client)
+#else
+static void bno086_remove(struct i2c_client *client)
+#endif
 {
 	struct bno086_data *bno = i2c_get_clientdata(client);
 
@@ -1488,7 +1503,12 @@ static int bno086_remove(struct i2c_client *client)
 	}
 
 	dev_info(&client->dev, "removed\n");
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 3, 0)
 	return 0;
+#else
+	return;
+#endif
 }
 
 
